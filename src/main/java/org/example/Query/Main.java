@@ -7,15 +7,16 @@ public class Main {
     public static void main(String[] args) {
         Server server = new Server();
 
-        // Обработчик для GET-запроса: http://localhost:9999/messages
-        server.addHandler("GET", "/messages", (request, responseStream) -> {
-            String body = "Hello, World!";
-            String response = "HTTP/1.1 200 OK\r\n" +
-                    "Content-Type: text/plain; charset=utf-8\r\n" +
-                    "Content-Length: " + body.getBytes(StandardCharsets.UTF_8).length + "\r\n" +
-                    "\r\n" + body;
-            responseStream.write(response.getBytes(StandardCharsets.UTF_8));
-            responseStream.flush();
+        server.addHandler("GET", "/messages", (request, out) -> {
+            String user = request.getQueryParam("user");    // из ?user=Max
+            String limit = request.getQueryParam("limit");  // из ?limit=10
+
+            String body = "User: " + (user != null ? user : "Guest") +
+                    ", Limit: " + (limit != null ? limit : "default");
+
+            String response = "HTTP/1.1 200 OK\r\nContent-Length: " + body.length() + "\r\n\r\n" + body;
+            out.write(response.getBytes(StandardCharsets.UTF_8));
+            out.flush();
         });
 
         // Обработчик для POST-запроса: отправка формы
