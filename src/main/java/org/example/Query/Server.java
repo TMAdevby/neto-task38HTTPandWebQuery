@@ -59,7 +59,6 @@ public class Server {
 
     private Request parseRequest(BufferedInputStream input) throws IOException {
         input.mark(4096);
-
         String requestLine = readLine(input);
         String[] parts = requestLine.split(" ", 3);
         if (parts.length < 3) {
@@ -67,7 +66,7 @@ public class Server {
         }
 
         String method = parts[0];
-        String path = parts[1].split("\\?")[0];
+        String fullPath = parts[1]; // ← ИЗМЕНЕНО: не обрезаем query
 
         Map<String, String> headers = new HashMap<>();
         String line;
@@ -78,7 +77,7 @@ public class Server {
             }
         }
 
-        return new Request(method, path, headers, input);
+        return new Request(method, fullPath, headers, input); // ← передаём fullPath
     }
 
     private String readLine(BufferedInputStream input) throws IOException {
