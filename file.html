@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Форма с кириллицей</title>
+</head>
+<body>
+<h1>Отправка данных с русским текстом</h1>
+
+<form action="http://localhost:9999/submit" method="post">
+    <label>
+        Заголовок:
+        <input type="text" name="title" value="Привет, мир!">
+    </label><br><br>
+
+    <label>
+        Сообщение:
+        <textarea name="message">Это тестовое сообщение на русском языке.</textarea>
+    </label><br><br>
+
+    <!-- Поле с несколькими значениями -->
+    <label><input type="checkbox" name="tag" value="java"> Java</label><br>
+    <label><input type="checkbox" name="tag" value="веб"> Веб</label><br>
+    <label><input type="checkbox" name="tag" value="чат"> Чат</label><br><br>
+
+    <button type="submit">Отправить</button>
+</form>
+</body>
+</html>

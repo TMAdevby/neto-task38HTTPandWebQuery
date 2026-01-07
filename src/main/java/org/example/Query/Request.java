@@ -8,14 +8,16 @@ import java.util.*;
 
 public class Request {
     private final String method;
-    private final String path; // ← теперь БЕЗ query string
+    private final String path;
     private final Map<String, String> headers;
     private final InputStream body;
 
-    // НОВОЕ: хранилище для query-параметров
+    // Для query-параметров (уже есть)
     private final Map<String, List<String>> queryParams = new HashMap<>();
 
-    // ИЗМЕНЁННЫЙ конструктор: принимает fullPath (с ?...)
+    // НОВОЕ: для form-параметров (x-www-form-urlencoded)
+    private Map<String, List<String>> postParams = null; // lazy init
+
     public Request(String method, String fullPath, Map<String, String> headers, InputStream body) {
         this.method = method;
         this.headers = headers;
@@ -33,7 +35,7 @@ public class Request {
         }
     }
 
-    // НОВЫЙ: парсинг query string
+    // Парсинг query string (без изменений)
     private void parseQueryParams(String queryString) {
         String[] pairs = queryString.split("&");
         for (String pair : pairs) {
@@ -46,7 +48,7 @@ public class Request {
         }
     }
 
-    // НОВЫЕ методы для получения query-параметров
+    // Методы для query (без изменений)
     public String getQueryParam(String name) {
         List<String> values = queryParams.get(name);
         return values == null || values.isEmpty() ? null : values.get(0);
@@ -56,13 +58,59 @@ public class Request {
         return queryParams.getOrDefault(name, Collections.emptyList());
     }
 
-    // Неизменные геттеры
+    // НОВЫЕ МЕТОДЫ ДЛЯ FORM
+    public String getPostParam(String name) {
+        ensurePostParamsParsed();
+        List<String> values = postParams.get(name);
+        return (values == null || values.isEmpty()) ? null : values.get(0);
+    }
+
+    public List<String> getPostParams(String name) {
+        ensurePostParamsParsed();
+        return postParams.getOrDefault(name, Collections.emptyList());
+    }
+
+    // Ленивая инициализация form-параметров
+    private void ensurePostParamsParsed() {
+        if (postParams != null) return;
+
+        postParams = new HashMap<>();
+        String contentType = headers.get("Content-Type");
+
+        // Проверяем, что тело — это x-www-form-urlencoded
+        if (contentType != null && contentType.startsWith("application/x-www-form-urlencoded")) {
+            try {
+                byte[] bodyBytes = getBodyBytes();
+                String bodyStr = new String(bodyBytes, StandardCharsets.UTF_8);
+                if (!bodyStr.isEmpty()) {
+                    parseFormParams(bodyStr, postParams);
+                }
+            } catch (IOException ignored) {
+                // Игнорируем ошибки чтения тела
+            }
+        }
+    }
+
+    // Парсинг form-параметров (аналогичен query)
+    private void parseFormParams(String body, Map<String, List<String>> params) {
+        String[] pairs = body.split("&");
+        for (String pair : pairs) {
+            String[] keyValue = pair.split("=", 2);
+            String key = URLDecoder.decode(keyValue[0], StandardCharsets.UTF_8);
+            String value = keyValue.length == 2
+                    ? URLDecoder.decode(keyValue[1], StandardCharsets.UTF_8)
+                    : "";
+            params.computeIfAbsent(key, k -> new ArrayList<>()).add(value);
+        }
+    }
+
+    // Геттеры (без изменений)
     public String getMethod() { return method; }
     public String getPath() { return path; }
     public Map<String, String> getHeaders() { return headers; }
     public InputStream getBody() { return body; }
 
-    // Ваш существующий метод (без изменений)
+    // Метод getBodyBytes() (без изменений)
     public byte[] getBodyBytes() throws IOException {
         String lengthHeader = headers.get("Content-Length");
         if (lengthHeader == null) return new byte[0];

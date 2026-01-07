@@ -2,6 +2,7 @@ package org.example.Query;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
@@ -20,19 +21,19 @@ public class Main {
         });
 
         // Обработчик для POST-запроса: отправка формы
-        server.addHandler("POST", "/messages", (request, responseStream) -> {
-            // Читаем тело запроса (в формате: text=Значение)
-            byte[] bodyBytes = request.getBodyBytes();
-            String rawBody = new String(bodyBytes, StandardCharsets.UTF_8);
+        server.addHandler("POST", "/submit", (request, out) -> {
+            // Получаем одно значение
+            String title = request.getPostParam("title");
 
-            // Декодируем URL-кодировку (например, %D0%9F → П)
-            String decodedBody = URLDecoder.decode(rawBody, StandardCharsets.UTF_8);
-            System.out.println("Received (decoded): " + decodedBody);
+            // Получаем все значения (если поле повторяется)
+            List<String> tags = request.getPostParams("tag");
 
-            // Отправляем ответ
-            String response = "HTTP/1.1 201 Created\r\nContent-Length: 0\r\n\r\n";
-            responseStream.write(response.getBytes(StandardCharsets.UTF_8));
-            responseStream.flush();
+            System.out.println("Title: " + title);
+            System.out.println("Tags: " + tags);
+
+            String response = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+            out.write(response.getBytes(StandardCharsets.UTF_8));
+            out.flush();
         });
 
         // Запускаем сервер на порту 9999
